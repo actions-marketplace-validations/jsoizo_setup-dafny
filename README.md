@@ -23,6 +23,8 @@ steps:
   - run: dafny verify dfyconfig.toml
 ```
 
+The `v1` tag moves to each new v1.x release. To make sure later changes to the tag cannot change what runs in your workflow, pin the full commit SHA of a release instead, such as `jsoizo/setup-dafny@<commit SHA> # v1.0.0`.
+
 ## Inputs
 
 | Name | Required | Description |
