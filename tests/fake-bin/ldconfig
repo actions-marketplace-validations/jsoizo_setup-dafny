@@ -1,0 +1,5 @@
+#!/bin/sh
+echo "	libc.so.6 (libc6,x86-64) => /lib/x86_64-linux-gnu/libc.so.6"
+if [ -n "$FAKE_ICU" ]; then
+  echo "	libicuuc.so.70 (libc6,x86-64) => /lib/x86_64-linux-gnu/libicuuc.so.70"
+fi

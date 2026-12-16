@@ -1,0 +1,62 @@
+{
+  "url": "https://api.github.com/repos/dafny-lang/dafny/releases/198453704",
+  "html_url": "https://github.com/dafny-lang/dafny/releases/tag/v4.10.0",
+  "id": 198453704,
+  "tag_name": "v4.10.0",
+  "name": "Dafny 4.10.0",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2025-02-04T23:01:05Z",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/226316756",
+      "id": 226316756,
+      "name": "dafny-4.10.0-arm64-macos-11.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 53199929,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v4.10.0/dafny-4.10.0-arm64-macos-11.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/226316757",
+      "id": 226316757,
+      "name": "dafny-4.10.0-x64-macos-11.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 55897334,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v4.10.0/dafny-4.10.0-x64-macos-11.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/226316758",
+      "id": 226316758,
+      "name": "DafnyRef.pdf",
+      "content_type": "application/pdf",
+      "state": "uploaded",
+      "size": 1582177,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v4.10.0/DafnyRef.pdf"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/226316759",
+      "id": 226316759,
+      "name": "dafny-4.10.0-x64-ubuntu-20.04.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 61352501,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v4.10.0/dafny-4.10.0-x64-ubuntu-20.04.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/226316760",
+      "id": 226316760,
+      "name": "dafny-4.10.0-x64-windows-2019.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 61264072,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v4.10.0/dafny-4.10.0-x64-windows-2019.zip"
+    }
+  ]
+}

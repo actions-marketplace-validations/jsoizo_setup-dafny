@@ -1,0 +1,29 @@
+name: Setup Dafny Lite
+description: Install an official Dafny release after checking its SHA-256 digest. Leaves .NET, Node.js and other toolchains alone.
+author: jsoizo
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  dafny-version:
+    description: Dafny release to install, such as 4.11.0. A leading v is accepted.
+    required: true
+  sha256:
+    description: Expected SHA-256 of the release ZIP for this runner. It must match the digest GitHub reports.
+    required: false
+    default: ''
+  token:
+    description: Token for the GitHub API request that looks up the release. Defaults to the workflow token.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  dafny-version:
+    description: Installed Dafny version, without a leading v.
+  dafny-path:
+    description: Absolute path of the dafny executable.
+
+runs:
+  using: node24
+  main: index.mjs

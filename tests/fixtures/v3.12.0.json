@@ -1,0 +1,82 @@
+{
+  "url": "https://api.github.com/repos/dafny-lang/dafny/releases/93208735",
+  "html_url": "https://github.com/dafny-lang/dafny/releases/tag/v3.12.0",
+  "id": 93208735,
+  "tag_name": "v3.12.0",
+  "name": "Dafny 3.12.0",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2023-02-21T20:12:03Z",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567036",
+      "id": 96567036,
+      "name": "dafny-3.12.0-x64-ubuntu-16.04.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 76588835,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/dafny-3.12.0-x64-ubuntu-16.04.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567037",
+      "id": 96567037,
+      "name": "dafny-3.12.0-x64-osx-10.14.2.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 69842211,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/dafny-3.12.0-x64-osx-10.14.2.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567038",
+      "id": 96567038,
+      "name": "dafny-3.12.0-x64-win.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 55350862,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/dafny-3.12.0-x64-win.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567039",
+      "id": 96567039,
+      "name": "dafny-3.12.0-x64-ubuntu-14.04.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 74813759,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/dafny-3.12.0-x64-ubuntu-14.04.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567040",
+      "id": 96567040,
+      "name": "dafny-3.12.0-x64-debian-8.11.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 76030726,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/dafny-3.12.0-x64-debian-8.11.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567043",
+      "id": 96567043,
+      "name": "DafnyRef.pdf",
+      "content_type": "application/pdf",
+      "state": "uploaded",
+      "size": 1433302,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/DafnyRef.pdf"
+    },
+    {
+      "url": "https://api.github.com/repos/dafny-lang/dafny/releases/assets/96567044",
+      "id": 96567044,
+      "name": "dafny-3.12.0-arm64-osx-11.0.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 67944820,
+      "digest": null,
+      "browser_download_url": "https://github.com/dafny-lang/dafny/releases/download/v3.12.0/dafny-3.12.0-arm64-osx-11.0.zip"
+    }
+  ]
+}

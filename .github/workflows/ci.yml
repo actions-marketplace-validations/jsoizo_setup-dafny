@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        run: shellcheck tests/*.sh tests/fake-bin/ldconfig
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+
+  unit:
+    name: unit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Run offline tests
+        run: node --test
+
+  install:
+    name: install (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-22.04
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record PATH, dotnet and node
+        run: tests/env-snapshot.sh > "$RUNNER_TEMP/before.txt"
+      - uses: ./
+        id: setup
+        with:
+          dafny-version: 4.11.0
+      - name: Verify with the installed Dafny
+        env:
+          DAFNY_PATH: ${{ steps.setup.outputs.dafny-path }}
+          DAFNY_VERSION: ${{ steps.setup.outputs.dafny-version }}
+        run: tests/check-dafny.sh "$DAFNY_PATH" "$DAFNY_VERSION"
+      - name: Check that only the Dafny directory was added to PATH
+        env:
+          DAFNY_PATH: ${{ steps.setup.outputs.dafny-path }}
+        run: |
+          tests/env-snapshot.sh "$(dirname "$DAFNY_PATH")" > "$RUNNER_TEMP/after.txt"
+          diff "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt"
+
+  sha256-pin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: wrong-pin
+        continue-on-error: true
+        with:
+          dafny-version: 4.11.0
+          sha256: '0000000000000000000000000000000000000000000000000000000000000000'
+      - name: Check that a wrong pin fails without touching PATH
+        env:
+          OUTCOME: ${{ steps.wrong-pin.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          if command -v dafny; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/setup-dafny"
+      - uses: ./
+        id: setup
+        with:
+          dafny-version: 4.11.0
+          sha256: a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179
+      - name: Verify with the installed Dafny
+        env:
+          DAFNY_PATH: ${{ steps.setup.outputs.dafny-path }}
+          DAFNY_VERSION: ${{ steps.setup.outputs.dafny-version }}
+        run: tests/check-dafny.sh "$DAFNY_PATH" "$DAFNY_VERSION"
+
+  container:
+    name: install (ubuntu:22.04 container, ICU)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 15
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install only unzip
+        run: apt-get update && apt-get install -y --no-install-recommends unzip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that .NET is absent
+        run: if command -v dotnet; then exit 1; fi
+      - uses: ./
+        id: no-icu
+        continue-on-error: true
+        with:
+          dafny-version: 4.11.0
+      - name: Check that the action fails without ICU and leaves PATH alone
+        env:
+          OUTCOME: ${{ steps.no-icu.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          if command -v dafny; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/setup-dafny"
+      - name: Install ICU
+        run: apt-get install -y --no-install-recommends libicu70
+      - uses: ./
+        id: setup
+        with:
+          dafny-version: 4.11.0
+      - name: Verify with the installed Dafny
+        env:
+          DAFNY_PATH: ${{ steps.setup.outputs.dafny-path }}
+          DAFNY_VERSION: ${{ steps.setup.outputs.dafny-version }}
+        run: tests/check-dafny.sh "$DAFNY_PATH" "$DAFNY_VERSION"
+      - name: Check that .NET is still absent
+        run: if command -v dotnet; then exit 1; fi
+
+  linux-arm64:
+    name: install (ubuntu-24.04-arm, unsupported)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: setup
+        continue-on-error: true
+        with:
+          dafny-version: 4.11.0
+      - name: Check that the action fails without touching PATH
+        env:
+          OUTCOME: ${{ steps.setup.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          if command -v dafny; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/setup-dafny"
