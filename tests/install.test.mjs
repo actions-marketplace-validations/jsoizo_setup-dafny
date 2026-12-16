@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const work = mkdtempSync(join(tmpdir(), 'setup-dafny-test-'));
 after(() => rmSync(work, { recursive: true, force: true }));
 const api = (version) => `https://api.github.com/repos/dafny-lang/dafny/releases/tags/v${version}`;
-const download = (name) => `https://github.com/dafny-lang/dafny/releases/download/v4.11.0/${name}`;
+const download = (name, version = '4.11.0') => `https://github.com/dafny-lang/dafny/releases/download/v${version}/${name}`;
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const fixture = (version) => JSON.parse(readFileSync(join(root, 'tests/fixtures', `v${version}.json`), 'utf8'));
 
@@ -24,7 +24,7 @@ function fakeZip(name, printedVersion) {
 }
 
 const goodZip = fakeZip('good', '4.11.0');
-const wrongVersionZip = fakeZip('wrong-version', '4.10.0');
+const zip410 = fakeZip('v4.10.0', '4.10.0');
 const brokenZip = join(work, 'broken.zip');
 writeFileSync(brokenZip, 'not a zip');
 
@@ -66,16 +66,17 @@ function run({ version = '4.11.0', os = 'Linux', arch = 'X64', sha = '', icu = t
     githubOutput: readFileSync(files.output, 'utf8'),
     requests: readFileSync(files.log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)),
     started: existsSync(join(temp, 'setup-dafny')),
-    installed: existsSync(join(temp, 'setup-dafny', '4.11.0')),
+    installed: existsSync(join(temp, 'setup-dafny', version.replace(/^v/, ''))),
   };
 }
 
-function assertInstalled(result, asset = 'dafny-4.11.0-x64-ubuntu-22.04.zip') {
+function assertInstalled(result, { asset = 'dafny-4.11.0-x64-ubuntu-22.04.zip', version = '4.11.0', unchecked = false } = {}) {
   assert.equal(result.status, 0, result.stdout);
-  assert.deepEqual(result.requests.map(({ url }) => url).slice(-1), [download(asset)]);
+  assert.equal(/::warning::.*not checked/.test(result.stdout), unchecked, result.stdout);
+  assert.deepEqual(result.requests.map(({ url }) => url).slice(-1), [download(asset, version)]);
   const binDir = result.githubPath.trim();
-  assert.equal(result.githubOutput, `dafny-version=4.11.0\ndafny-path=${binDir}/dafny\n`);
-  assert.match(execFileSync(join(binDir, 'dafny'), ['--version'], { encoding: 'utf8' }), /^4\.11\.0\+/);
+  assert.equal(result.githubOutput, `dafny-version=${version}\ndafny-path=${binDir}/dafny\n`);
+  assert.ok(execFileSync(join(binDir, 'dafny'), ['--version'], { encoding: 'utf8' }).startsWith(`${version}+`));
 }
 
 function assertFailed(result, reason, { requests, started = false } = {}) {
@@ -93,7 +94,7 @@ for (const [os, arch, asset] of [
   ['macOS', 'X64', 'dafny-4.11.0-x64-macos-13.zip'],
   ['macOS', 'ARM64', 'dafny-4.11.0-arm64-macos-13.zip'],
 ]) {
-  test(`installs ${asset} on ${os} ${arch}`, () => assertInstalled(run({ os, arch }), asset));
+  test(`installs ${asset} on ${os} ${arch}`, () => assertInstalled(run({ os, arch }), { asset }));
 }
 
 test('accepts a leading v', () => assertInstalled(run({ version: 'v4.11.0' })));
@@ -119,7 +120,7 @@ test('skips the ICU check in invariant globalization mode', () => {
 });
 
 test('does not check ICU on macOS', () => {
-  assertInstalled(run({ os: 'macOS', arch: 'ARM64', icu: false }), 'dafny-4.11.0-arm64-macos-13.zip');
+  assertInstalled(run({ os: 'macOS', arch: 'ARM64', icu: false }), { asset: 'dafny-4.11.0-arm64-macos-13.zip' });
 });
 
 test('fails when the release does not exist', () => {
@@ -141,15 +142,39 @@ test('fails when several assets match the platform', () => {
   assertFailed(run({ version: '3.12.0', routes }), 'found 2', { requests: [api('3.12.0')] });
 });
 
-test('fails without a GitHub digest, even with a sha256 pin', () => {
-  const routes = { [api('4.10.0')]: { json: fixture('4.10.0') } };
-  assertFailed(run({ version: '4.10.0', sha: sha256(goodZip), routes }), 'no SHA-256 digest', { requests: [api('4.10.0')] });
+const routes410 = {
+  [api('4.10.0')]: { json: fixture('4.10.0') },
+  [download('dafny-4.10.0-x64-ubuntu-20.04.zip', '4.10.0')]: { file: zip410 },
+};
+
+test('checks a release without a GitHub digest against the sha256 pin', () => {
+  const result = run({ version: '4.10.0', sha: sha256(zip410), routes: routes410 });
+  assertInstalled(result, { asset: 'dafny-4.10.0-x64-ubuntu-20.04.zip', version: '4.10.0' });
 });
 
-test('fails on a digest that is not SHA-256', () => {
-  const routes = routes411({ digest: `sha512:${sha256(goodZip)}` });
-  assertFailed(run({ routes }), 'no SHA-256 digest', { requests: [api('4.11.0')] });
+test('installs a release without a GitHub digest or pin with a warning', () => {
+  const result = run({ version: '4.10.0', routes: routes410 });
+  assertInstalled(result, { asset: 'dafny-4.10.0-x64-ubuntu-20.04.zip', version: '4.10.0', unchecked: true });
 });
+
+test('fails when a release without a GitHub digest does not match the pin', () => {
+  assertFailed(run({ version: '4.10.0', sha: sha256(goodZip), routes: routes410 }), 'SHA-256 of');
+});
+
+test('fails on an empty digest', () => {
+  assertFailed(run({ routes: routes411({ digest: '' }) }), 'unexpected digest', { requests: [api('4.11.0')] });
+});
+
+for (const sha of ['', sha256(goodZip)]) {
+  test(`fails on a digest that is not SHA-256${sha ? ', even with a sha256 pin' : ''}`, () => {
+    const routes = routes411({ digest: `sha512:${sha256(goodZip)}` });
+    assertFailed(run({ sha, routes }), 'unexpected digest', { requests: [api('4.11.0')] });
+  });
+}
+
+for (const sha of [`sha256:${sha256(goodZip)}`, sha256(goodZip).slice(1), `${sha256(goodZip)}0`, 'g'.repeat(64)]) {
+  test(`rejects sha256 "${sha}"`, () => assertFailed(run({ sha }), 'sha256 must be', { requests: [] }));
+}
 
 test('fails before downloading when the sha256 pin differs from the GitHub digest', () => {
   assertFailed(run({ sha: sha256(brokenZip) }), 'differs from the GitHub digest', { requests: [api('4.11.0')] });
@@ -180,7 +205,7 @@ test('fails on a ZIP that does not extract', () => {
 });
 
 test('fails when dafny reports another version', () => {
-  assertFailed(run({ routes: routes411({ zip: wrongVersionZip }) }), '--version printed', { started: true });
+  assertFailed(run({ routes: routes411({ zip: zip410 }) }), '--version printed', { started: true });
 });
 
 test('sends the token to the GitHub API only', () => {

@@ -173,3 +173,26 @@ jobs:
           test "$OUTCOME" = failure
           if command -v dafny; then exit 1; fi
           test ! -e "$RUNNER_TEMP/setup-dafny"
+
+  older-release:
+    name: install (Dafny 4.10.0, ${{ matrix.sha256 && 'sha256 pinned' || 'no sha256' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        sha256: ['', 5405319500f3ceed7ff310c0fca92dec91913bb5a6905ccd51cc43027fb4001d]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: setup
+        with:
+          dafny-version: 4.10.0
+          sha256: ${{ matrix.sha256 }}
+      - name: Verify with the installed Dafny
+        env:
+          DAFNY_PATH: ${{ steps.setup.outputs.dafny-path }}
+          DAFNY_VERSION: ${{ steps.setup.outputs.dafny-version }}
+        run: tests/check-dafny.sh "$DAFNY_PATH" "$DAFNY_VERSION" 4.10.0

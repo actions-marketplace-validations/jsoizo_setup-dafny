@@ -38,6 +38,8 @@ async function main() {
   if (!/^\d+\.\d+\.\d+$/.test(version)) {
     throw new Error(`dafny-version must be a release such as 4.11.0, got "${env['INPUT_DAFNY-VERSION']}"`);
   }
+  const pinned = env.INPUT_SHA256?.trim().toLowerCase();
+  if (pinned && !/^[0-9a-f]{64}$/.test(pinned)) throw new Error(`sha256 must be 64 hex characters, got "${env.INPUT_SHA256}"`);
   const platform = PLATFORMS[`${env.RUNNER_OS}-${env.RUNNER_ARCH}`];
   if (!platform) throw new Error(`Dafny publishes no release for ${env.RUNNER_OS} ${env.RUNNER_ARCH}`);
   if (env.RUNNER_OS === 'Linux' && !hasIcu()) {
@@ -56,14 +58,15 @@ async function main() {
   }
   const [asset] = assets;
 
-  const expected = /^sha256:([0-9a-f]{64})$/.exec(asset.digest ?? '')?.[1];
-  if (!expected) throw new Error(`GitHub reports no SHA-256 digest for ${asset.name} (got ${asset.digest}), so it cannot be verified`);
-  const pinned = env.INPUT_SHA256?.trim().toLowerCase();
-  if (pinned && pinned !== expected) throw new Error(`sha256 input ${pinned} differs from the GitHub digest ${expected} of ${asset.name}`);
+  const digest = /^sha256:([0-9a-f]{64})$/.exec(asset.digest ?? '')?.[1];
+  if (asset.digest != null && !digest) throw new Error(`GitHub reports an unexpected digest for ${asset.name}: ${asset.digest}`);
+  if (digest && pinned && pinned !== digest) throw new Error(`sha256 input ${pinned} differs from the GitHub digest ${digest} of ${asset.name}`);
+  const expected = digest ?? pinned;
+  if (!expected) console.log(`::warning::GitHub reports no digest for ${asset.name} and no sha256 input was given, so its SHA-256 is not checked`);
 
   const zip = Buffer.from(await get(asset.browser_download_url, (res) => res.arrayBuffer()));
   const actual = createHash('sha256').update(zip).digest('hex');
-  if (actual !== expected) throw new Error(`SHA-256 of ${asset.name} is ${actual}, expected ${expected}`);
+  if (expected && actual !== expected) throw new Error(`SHA-256 of ${asset.name} is ${actual}, expected ${expected}`);
 
   const installDir = join(env.RUNNER_TEMP, 'setup-dafny', version);
   const dafny = join(installDir, 'dafny', 'dafny');

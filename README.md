@@ -1,16 +1,9 @@
 # Setup Dafny Lite
 
-A GitHub Action that installs an official [Dafny](https://github.com/dafny-lang/dafny) release and nothing else.
-It downloads the release ZIP for the runner, checks its SHA-256 against the digest GitHub reports for that asset, unpacks it, and puts `dafny` on `PATH`.
+Installs an official [Dafny](https://github.com/dafny-lang/dafny) release and puts `dafny` on `PATH`.
 
-## Why not dafny-lang/setup-dafny-action?
-
-[dafny-lang/setup-dafny-action](https://github.com/dafny-lang/setup-dafny-action) also installs .NET, Node.js and report tools.
-That helps when you need them, but it changes toolchains your job may already have set up.
-
-This action only downloads, verifies, extracts and adds Dafny to `PATH`.
-Dafny's release ZIPs bundle their own .NET runtime, so the action installs nothing else and changes nothing but `PATH`.
-The action itself runs on the Node.js runtime bundled with the Actions runner, not on any Node.js your job sets up.
+Unlike [dafny-lang/setup-dafny-action](https://github.com/dafny-lang/setup-dafny-action), it does not install .NET, Node.js or report tools, so your job's toolchains stay as they are.
+Dafny's release ZIPs bundle their own .NET runtime, and the action runs on the Node.js bundled with the Actions runner.
 
 ## Usage
 
@@ -23,15 +16,27 @@ steps:
   - run: dafny verify dfyconfig.toml
 ```
 
-The `v1` tag moves to each new v1.x release. To make sure later changes to the tag cannot change what runs in your workflow, pin the full commit SHA of a release instead, such as `jsoizo/setup-dafny@<commit SHA> # v1.0.0`.
+### Dafny 4.10.0 and earlier
+
+GitHub reports no SHA-256 digest for these releases, so the action installs them unchecked and prints a warning.
+To check the ZIP, pass its SHA-256 for your runner:
+
+```yaml
+- uses: jsoizo/setup-dafny@v1
+  with:
+    dafny-version: 4.10.0
+    sha256: 5405319500f3ceed7ff310c0fca92dec91913bb5a6905ccd51cc43027fb4001d # dafny-4.10.0-x64-ubuntu-20.04.zip
+```
+
+CI tests 4.10.0. Dafny 3.12.0 and earlier name their ZIPs differently and are not supported.
 
 ## Inputs
 
 | Name | Required | Description |
 | --- | --- | --- |
-| `dafny-version` | yes | Exact release, such as `4.11.0` or `v4.11.0`. `latest`, ranges, nightly builds and prerelease suffixes are rejected. |
-| `sha256` | no | Expected SHA-256 of the ZIP for this runner, as 64 hex characters. It must match both the digest GitHub reports and the downloaded file. |
-| `token` | no | Token for the GitHub API request that looks up the release. Defaults to the workflow token; you do not need to set it. It is sent only when the workflow runs on github.com. |
+| `dafny-version` | yes | Exact release, such as `4.11.0` or `v4.11.0`. No `latest`, ranges or nightly builds. |
+| `sha256` | no | SHA-256 of the release ZIP for this runner, as 64 hex characters. |
+| `token` | no | Token for the GitHub API request. Defaults to the workflow token and is sent only on github.com. |
 
 ## Outputs
 
@@ -40,84 +45,37 @@ The `v1` tag moves to each new v1.x release. To make sure later changes to the t
 | `dafny-version` | Installed version, without a leading `v`. |
 | `dafny-path` | Absolute path of the `dafny` executable. |
 
-Dafny is installed under `$RUNNER_TEMP/setup-dafny/<version>/dafny`, so it goes away with the job.
+Dafny is installed under `$RUNNER_TEMP/setup-dafny/<version>/dafny`.
 
-## Supported platforms and versions
+## Verification
 
-| Runner | Release asset used |
+Before extracting the ZIP, the action checks it against the SHA-256 digest GitHub reports for the release asset, if any, and against `sha256` if given.
+A pin also catches a ZIP replaced after you recorded it. Neither is a signature.
+
+## Platforms
+
+| Runner | Release asset |
 | --- | --- |
-| Linux x64 | `dafny-<version>-x64-ubuntu-<os version>.zip` |
-| macOS x64 | `dafny-<version>-x64-macos-<os version>.zip` |
-| macOS arm64 | `dafny-<version>-arm64-macos-<os version>.zip` |
+| Linux x64 | `dafny-<version>-x64-ubuntu-*.zip` |
+| macOS x64 | `dafny-<version>-x64-macos-*.zip` |
+| macOS arm64 | `dafny-<version>-arm64-macos-*.zip` |
 
-The action fails on Linux arm64, where Dafny publishes no build, and on Windows, which v1 does not support.
-Besides the runner's own Node.js, the action needs only `unzip`, plus `ldconfig` on Linux.
-GitHub-hosted runners have both; self-hosted runners are not tested.
+Linux arm64 and Windows are not supported, and self-hosted runners are not tested.
+Besides the runner's Node.js, the action needs `unzip`, plus `ldconfig` on Linux.
 
-In practice the action supports Dafny 4.11.0 and later (see [Checksums](#checksums)).
+On Linux, Dafny needs ICU (`libicu`).
+GitHub-hosted runners have it. In a bare container, install it first, for example `apt-get update && apt-get install -y unzip libicu70` on `ubuntu:22.04`.
+The action fails before downloading if ICU is missing, unless `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT` is `1` or `true`.
 
-CI runs the action with Dafny 4.11.0 on `ubuntu-22.04`, `ubuntu-24.04`, `ubuntu-26.04`, `macos-15-intel`, `macos-26-intel`, `macos-15` and `macos-26`, and in an `ubuntu:22.04` container that has only `unzip` and `libicu70` added.
-Each run checks that `dafny` verifies a correct program and rejects a broken one.
-On the hosted runners, CI also checks that `PATH` gains only the Dafny directory and that `dotnet` and `node` are unchanged.
-CI also expects the action to fail on `ubuntu-24.04-arm` and in the container before ICU is installed.
+CI installs Dafny 4.11.0 on `ubuntu-22.04`, `ubuntu-24.04`, `ubuntu-26.04`, `macos-15-intel`, `macos-26-intel`, `macos-15` and `macos-26`, and checks that `dotnet`, `node` and the rest of `PATH` stay the same.
+It also installs 4.11.0 in an `ubuntu:22.04` container with only `unzip` and `libicu70` added, and 4.10.0 with and without `sha256` on `ubuntu-24.04`.
+Each install verifies a correct program and rejects a broken one.
 
-## Checksums
+## Not included
 
-The action reads the release from the GitHub API and requires the asset's `digest` field (`sha256:...`).
-If GitHub reports no digest, the action fails, even when you pass `sha256`.
-Dafny releases before 4.11.0 have no digest, so they are not supported.
-The downloaded ZIP must match the digest; otherwise the action stops before extracting anything.
-
-To pin the checksum, pass `sha256`. You can list the digests with:
-
-```sh
-curl -s https://api.github.com/repos/dafny-lang/dafny/releases/tags/v4.11.0 \
-  | jq -r '.assets[] | "\(.digest | ltrimstr("sha256:"))  \(.name)"'
-```
-
-You can also download the ZIP yourself and run `shasum -a 256` on it.
-Each platform has its own ZIP and digest, so in a matrix pass the value for each runner.
-A pin makes the action fail if the asset is later replaced.
-
-The digest proves that you received the bytes that were uploaded to the release.
-It is not a signature: if the Dafny release process or account were compromised, a malicious ZIP would come with a matching digest, and a pin taken after that point would match it too.
-
-## Linux needs ICU
-
-Dafny's bundled .NET runtime needs ICU (`libicu`) on Linux.
-GitHub-hosted Ubuntu runners already have it; a plain `ubuntu:22.04` container does not.
-Before downloading, the action looks for `libicuuc` with `ldconfig -p` and fails early if it is missing.
-Install it first, for example `libicu70` on Ubuntu 22.04 or `libicu74` on Ubuntu 24.04:
-
-```yaml
-jobs:
-  verify:
-    runs-on: ubuntu-24.04
-    container: ubuntu:22.04
-    steps:
-      - run: apt-get update && apt-get install -y --no-install-recommends unzip libicu70
-      - uses: actions/checkout@v7
-      - uses: jsoizo/setup-dafny@v1
-        with:
-          dafny-version: 4.11.0
-      - run: dafny verify dfyconfig.toml
-```
-
-If you run .NET without ICU on purpose, set `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT` to `1` or `true`; the action then skips the check.
-
-## Out of scope
-
-This action does not set up the toolchains needed to compile Dafny to other languages (.NET SDK, Java, Go, Python, Node.js).
-Use their own setup actions for that.
-
-v1 also does not:
-
-- resolve `latest`, version ranges or nightly builds
-- download from other URLs or mirrors
-- cache Dafny between jobs
-- run `dafny verify` for you
-- install report tools
-- support Windows or Linux arm64
+- Toolchains for compiling Dafny to other languages (.NET SDK, Java, Go, Python, Node.js)
+- Mirrors and caching
+- Running `dafny verify` for you
 
 ## License
 
