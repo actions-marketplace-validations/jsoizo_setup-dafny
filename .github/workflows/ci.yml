@@ -196,3 +196,22 @@ jobs:
           DAFNY_PATH: ${{ steps.setup.outputs.dafny-path }}
           DAFNY_VERSION: ${{ steps.setup.outputs.dafny-version }}
         run: tests/check-dafny.sh "$DAFNY_PATH" "$DAFNY_VERSION" 4.10.0
+
+  ci-result:
+    name: CI Result
+    # Branch protection requires this one check instead of every matrix job.
+    if: always()
+    needs: [lint, unit, install, sha256-pin, container, linux-arm64, older-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::A required job finished with '$result'"
+              exit 1
+            fi
+          done
