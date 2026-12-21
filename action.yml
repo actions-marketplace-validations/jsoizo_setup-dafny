@@ -1,5 +1,5 @@
-name: Setup Dafny Lite
-description: Install an official Dafny release and add it to PATH. Leaves .NET, Node.js and other toolchains alone.
+name: Setup Dafny
+description: Install an official Dafny release and add it to PATH without modifying .NET, Node.js, or other toolchains.
 author: jsoizo
 branding:
   icon: check-circle
@@ -7,22 +7,22 @@ branding:
 
 inputs:
   dafny-version:
-    description: Dafny release to install, such as 4.11.0. A leading v is accepted.
+    description: Exact Dafny release version to install, such as 4.11.0 or v4.11.0.
     required: true
   sha256:
-    description: SHA-256 of the release ZIP for this runner, as 64 hex characters. Checked in addition to the digest GitHub reports, if any.
+    description: Expected SHA-256 digest of the release ZIP for the runner (64 hexadecimal characters). Checked in addition to any digest returned by the GitHub API.
     required: false
     default: ''
   token:
-    description: Token for the GitHub API request that looks up the release. Defaults to the workflow token.
+    description: Token for the GitHub API release lookup. Defaults to github.token and is sent only when GITHUB_SERVER_URL is https://github.com.
     required: false
     default: ${{ github.token }}
 
 outputs:
   dafny-version:
-    description: Installed Dafny version, without a leading v.
+    description: Installed Dafny version without a leading v.
   dafny-path:
-    description: Absolute path of the dafny executable.
+    description: Absolute path to the dafny executable.
 
 runs:
   using: node24

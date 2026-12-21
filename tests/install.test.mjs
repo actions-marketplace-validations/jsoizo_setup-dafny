@@ -108,7 +108,7 @@ for (const version of ['latest', '4.11', '4.11.0-nightly', '4.x.0', '']) {
 }
 
 for (const [os, arch] of [['Linux', 'ARM64'], ['Windows', 'X64']]) {
-  test(`fails on ${os} ${arch}`, () => assertFailed(run({ os, arch }), 'no release for', { requests: [] }));
+  test(`fails on ${os} ${arch}`, () => assertFailed(run({ os, arch }), 'Unsupported platform', { requests: [] }));
 }
 
 test('fails before any download when Linux has no ICU', () => {
@@ -162,13 +162,13 @@ test('fails when a release without a GitHub digest does not match the pin', () =
 });
 
 test('fails on an empty digest', () => {
-  assertFailed(run({ routes: routes411({ digest: '' }) }), 'unexpected digest', { requests: [api('4.11.0')] });
+  assertFailed(run({ routes: routes411({ digest: '' }) }), 'Unexpected GitHub digest', { requests: [api('4.11.0')] });
 });
 
 for (const sha of ['', sha256(goodZip)]) {
   test(`fails on a digest that is not SHA-256${sha ? ', even with a sha256 pin' : ''}`, () => {
     const routes = routes411({ digest: `sha512:${sha256(goodZip)}` });
-    assertFailed(run({ sha, routes }), 'unexpected digest', { requests: [api('4.11.0')] });
+    assertFailed(run({ sha, routes }), 'Unexpected GitHub digest', { requests: [api('4.11.0')] });
   });
 }
 
