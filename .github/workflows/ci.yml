@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Record PATH, dotnet and node
+      - name: Record PATH, dotnet, and node
         run: tests/env-snapshot.sh > "$RUNNER_TEMP/before.txt"
       - uses: ./
         id: setup
@@ -94,7 +94,7 @@ jobs:
         with:
           dafny-version: 4.11.0
           sha256: '0000000000000000000000000000000000000000000000000000000000000000'
-      - name: Check that a wrong pin fails without touching PATH
+      - name: Check that a mismatched pin fails without modifying PATH
         env:
           OUTCOME: ${{ steps.wrong-pin.outcome }}
         run: |
@@ -132,7 +132,7 @@ jobs:
         continue-on-error: true
         with:
           dafny-version: 4.11.0
-      - name: Check that the action fails without ICU and leaves PATH alone
+      - name: Check that missing ICU fails without modifying PATH
         env:
           OUTCOME: ${{ steps.no-icu.outcome }}
         run: |
@@ -166,7 +166,7 @@ jobs:
         continue-on-error: true
         with:
           dafny-version: 4.11.0
-      - name: Check that the action fails without touching PATH
+      - name: Check that unsupported platform fails without modifying PATH
         env:
           OUTCOME: ${{ steps.setup.outcome }}
         run: |
@@ -199,7 +199,7 @@ jobs:
 
   ci-result:
     name: CI Result
-    # Branch protection requires this one check instead of every matrix job.
+    # Branch protection requires this single check instead of each matrix job.
     if: always()
     needs: [lint, unit, install, sha256-pin, container, linux-arm64, older-release]
     runs-on: ubuntu-24.04

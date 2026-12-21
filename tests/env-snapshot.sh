@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: tests/env-snapshot.sh [DAFNY_DIR]; DAFNY_DIR is cut from PATH so before/after snapshots diff.
+# Usage: tests/env-snapshot.sh [DAFNY_DIR]
+# Removes a leading DAFNY_DIR entry from PATH so before/after snapshots can be diffed.
 set -euo pipefail
 path=$PATH
 if [ $# -gt 0 ]; then

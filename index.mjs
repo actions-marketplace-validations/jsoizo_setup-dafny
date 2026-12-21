@@ -36,33 +36,33 @@ function hasIcu() {
 async function main() {
   const version = (env['INPUT_DAFNY-VERSION'] ?? '').trim().replace(/^v/, '');
   if (!/^\d+\.\d+\.\d+$/.test(version)) {
-    throw new Error(`dafny-version must be a release such as 4.11.0, got "${env['INPUT_DAFNY-VERSION']}"`);
+    throw new Error(`dafny-version must be an exact release version such as 4.11.0, got "${env['INPUT_DAFNY-VERSION']}"`);
   }
   const pinned = env.INPUT_SHA256?.trim().toLowerCase();
-  if (pinned && !/^[0-9a-f]{64}$/.test(pinned)) throw new Error(`sha256 must be 64 hex characters, got "${env.INPUT_SHA256}"`);
+  if (pinned && !/^[0-9a-f]{64}$/.test(pinned)) throw new Error(`sha256 must be 64 hexadecimal characters, got "${env.INPUT_SHA256}"`);
   const platform = PLATFORMS[`${env.RUNNER_OS}-${env.RUNNER_ARCH}`];
-  if (!platform) throw new Error(`Dafny publishes no release for ${env.RUNNER_OS} ${env.RUNNER_ARCH}`);
+  if (!platform) throw new Error(`Unsupported platform: ${env.RUNNER_OS} ${env.RUNNER_ARCH} (supported: Linux x64, macOS x64, macOS arm64)`);
   if (env.RUNNER_OS === 'Linux' && !hasIcu()) {
-    throw new Error('Dafny needs ICU on Linux. Install libicu (for example libicu74 on Ubuntu 24.04), or set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1');
+    throw new Error('Dafny requires ICU on Linux. Install libicu (for example, libicu74 on Ubuntu 24.04) or set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1.');
   }
 
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (env.INPUT_TOKEN && env.GITHUB_SERVER_URL === 'https://github.com') headers.Authorization = `Bearer ${env.INPUT_TOKEN}`;
   const release = await get(`https://api.github.com/repos/dafny-lang/dafny/releases/tags/v${version}`, (res) => res.json(), headers);
-  if (release.prerelease) throw new Error(`v${version} is a prerelease`);
+  if (release.prerelease) throw new Error(`v${version} is a prerelease and is not supported`);
 
   const prefix = `dafny-${version}-${platform}-`;
   const assets = release.assets.filter(({ name }) => name.startsWith(prefix) && /^\d+(\.\d+)*\.zip$/.test(name.slice(prefix.length)));
   if (assets.length !== 1) {
-    throw new Error(`Expected one ${prefix}<os version>.zip in v${version}, found ${assets.length} among: ${release.assets.map(({ name }) => name).join(', ')}`);
+    throw new Error(`Expected 1 asset matching ${prefix}<os version>.zip in v${version}, found ${assets.length}: ${release.assets.map(({ name }) => name).join(', ')}`);
   }
   const [asset] = assets;
 
   const digest = /^sha256:([0-9a-f]{64})$/.exec(asset.digest ?? '')?.[1];
-  if (asset.digest != null && !digest) throw new Error(`GitHub reports an unexpected digest for ${asset.name}: ${asset.digest}`);
-  if (digest && pinned && pinned !== digest) throw new Error(`sha256 input ${pinned} differs from the GitHub digest ${digest} of ${asset.name}`);
+  if (asset.digest != null && !digest) throw new Error(`Unexpected GitHub digest format for ${asset.name}: ${asset.digest}`);
+  if (digest && pinned && pinned !== digest) throw new Error(`sha256 input (${pinned}) differs from the GitHub digest (${digest}) for ${asset.name}`);
   const expected = digest ?? pinned;
-  if (!expected) console.log(`::warning::GitHub reports no digest for ${asset.name} and no sha256 input was given, so its SHA-256 is not checked`);
+  if (!expected) console.log(`::warning::No GitHub digest or sha256 input is available for ${asset.name}; its SHA-256 checksum was not checked.`);
 
   const zip = Buffer.from(await get(asset.browser_download_url, (res) => res.arrayBuffer()));
   const actual = createHash('sha256').update(zip).digest('hex');
