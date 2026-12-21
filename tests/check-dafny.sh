@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: tests/check-dafny.sh DAFNY_PATH DAFNY_VERSION [EXPECTED_VERSION] (the action's outputs; EXPECTED_VERSION defaults to 4.11.0)
+# Usage: tests/check-dafny.sh DAFNY_PATH DAFNY_VERSION [EXPECTED_VERSION]
+# EXPECTED_VERSION defaults to 4.11.0.
 set -euo pipefail
 dir=$(cd "$(dirname "$0")" && pwd)
 expected=${3:-4.11.0}
